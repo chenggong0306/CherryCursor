@@ -19,4 +19,12 @@ p{font-size:17px;line-height:1.9;color:var(--muted)}.intro p{padding-right:18px}
 @media(max-width:850px){.hero{grid-template-columns:1fr;padding:48px 0 52px;gap:40px}.intro{text-align:center}.call,.eyebrow{justify-content:center}.intro p{padding:0;margin:auto;max-width:460px}.demo{width:min(100%,620px);margin:auto}.bar{gap:14px;min-height:75px}nav a:not(:last-child){display:none}nav{font-size:13px}.row{grid-template-columns:1fr;gap:22px;padding:52px 0}.reverse .words{order:0}.qa{padding:50px 0}.slot img{width:80px}.primary{padding:15px 22px}.brand{font-size:19px;gap:7px}.star{font-size:13px;padding:9px 12px}.brand img{width:31px}.qa summary{font-size:16px}.bar{flex-wrap:wrap}}
 @media(max-width:520px){.wrap{width:89vw}header .bar{gap:11px}.brand{font-size:17px}.brand img{width:28px}.star{padding:8px 10px;gap:5px}.star .i{width:17px}.hero{padding-top:29px;gap:28px}h1{font-size:clamp(43px,11.6vw,58px);margin:17px 0 23px}.eyebrow{font-size:13px}.intro p,.qa p,.words p{font-size:15px}.call{gap:16px;margin:22px 0 15px}.primary{padding:14px 16px;font-size:15px}.textlink{font-size:14px}.meta{font-size:12px}.demo{padding-inline:0}.demo:before{inset:3px 2px 55px 12px;transform:rotate(3.2deg)}.board{border-radius:18px}.caption{padding:13px 14px}.caption strong{font-size:15px}.caption>span,.hint{font-size:12px}.hint{margin-top:24px}.slot img{width:clamp(54px,16vw,80px)}.slot{padding:10px 0;gap:5px;font-size:12px}#cards{padding:11px;gap:7px}.themes{padding:0 10px 14px}.theme{width:14.6%;max-width:53px;padding:3px;height:auto;aspect-ratio:1;border-radius:11px}footer .brand{width:100%}footer .bar{padding:26px 0;gap:18px}}
 @media(max-width:360px){nav{display:none}.call{gap:10px}.primary{padding:12px 10px}}
+#preview{scroll-margin-top:92px;min-width:0}
+.demo-actions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 16px;margin-top:28px}
+.demo-actions .hint{margin:0}
+#share{padding:5px 0;line-height:20px;color:#bd2847;background:transparent;border:0;font-size:13px;font-weight:650}
+#share .i{vertical-align:middle;margin-right:5px;width:17px;height:17px}
+#share:hover span{text-decoration:underline;text-underline-offset:3px}
+#share-url{width:100%;padding:9px;margin-top:4px;border-radius:8px;border:1px solid var(--line);font-size:14px;color:var(--ink)}
+@media(max-width:520px){#preview{scroll-margin-top:12px}.demo-actions{margin-top:23px;gap:0 11px}#share{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}

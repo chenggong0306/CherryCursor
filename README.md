@@ -8,6 +8,8 @@
 
 [![樱桃光标主界面，点击进入在线试用](docs/preview.png)](https://chenggong0306.github.io/CherryCursor/)
 
+**选一套在线试试**　[樱桃小丸子](https://chenggong0306.github.io/CherryCursor/?theme=maruko#preview) · [奶茶鼠](https://chenggong0306.github.io/CherryCursor/?theme=milk#preview) · [轻松熊](https://chenggong0306.github.io/CherryCursor/?theme=bear#preview) · [米菲](https://chenggong0306.github.io/CherryCursor/?theme=miffy#preview) · [飞天小女警](https://chenggong0306.github.io/CherryCursor/?theme=girls#preview) · [奶蛙](https://chenggong0306.github.io/CherryCursor/?theme=naiwa#preview)
+
 ## 第一次换光标
 
 1. 解压 **CherryCursor-Windows.zip**，双击 `樱桃光标.exe`。打开程序不会修改系统指针。下载页里的 Source code 是给自行编译的人用的。

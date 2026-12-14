@@ -23,6 +23,7 @@
 <symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.4 7 1-5 5 1.1 7-6.2-3.3-6.2 3.3 1.1-7-5-5 7-1Z"/></symbol>
 <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 16v4h16v-4"/></symbol>
 <symbol id="next" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+<symbol id="share-link" viewBox="0 0 24 24"><path d="M9 8H7a4 4 0 0 0 0 8h2M15 8h2a4 4 0 0 1 0 8h-2M8 12h8"/></symbol>
 <symbol id="win" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 4l9-1v8H2zM13 2.8l9-1.3V11h-9zM2 13h9v8l-9-1zM13 13h9v9.5l-9-1.3z"/></symbol>
 </svg>
 <header><div class="wrap bar">
@@ -40,13 +41,17 @@
  <a class="textlink" href="https://github.com/chenggong0306/CherryCursor/releases/latest">版本说明<svg class="i"><use href="#next"/></svg></a></div>
  <div class="meta">v1.0.0 &nbsp;·&nbsp; ZIP 8.3 MB &nbsp;·&nbsp; 离线使用 &nbsp;·&nbsp; 无需常驻</div>
 </div>
-<div class="demo">
+<div class="demo" id="preview">
  <div class="board">
  <div class="caption"><div><span class="dot"></span><strong id="name" aria-live="polite">樱桃小丸子</strong></div><span id="prompt">移动鼠标试一试</span></div>
  <div id="cards"></div>
  <div class="themes" id="themes" role="group" aria-label="选择光标主题"></div>
  </div>
- <div class="hint" id="hint">切换下方头像试用更多主题，网页只展示静态帧。</div>
+ <div class="demo-actions">
+  <span class="hint" id="hint" aria-live="polite">点击头像切换主题 · 网页仅展示静态帧</span>
+  <button id="share" type="button" hidden><svg class="i"><use href="#share-link"/></svg><span aria-live="polite">复制主题链接</span></button>
+ </div>
+ <input id="share-url" aria-label="按住或使用快捷键复制主题链接" readonly hidden>
  <noscript>请启用 JavaScript 试用，或直接下载桌面版。</noscript>
 </div>
 </section>

@@ -6,6 +6,26 @@ const cards = document.getElementById("cards");
 const themes = document.getElementById("themes");
 const isTouch = window.matchMedia("(hover: none)");
 const note = document.getElementById("hint");
+const share = document.getElementById("share");
+const shareLabel = share.querySelector("span");
+const shareUrl = document.getElementById("share-url");
+let clearMessage;
+share.hidden=false;
+share.onclick=async()=>{
+  const link=shareUrl.value;
+  try{
+    await navigator.clipboard.writeText(link);
+    if(shareUrl.value!==link)return;
+    shareLabel.textContent="链接已复制";
+    clearTimeout(clearMessage);
+    clearMessage=setTimeout(()=>shareLabel.textContent="复制主题链接",2300);
+  }catch{
+    if(shareUrl.value!==link)return;
+    shareLabel.textContent="请手动复制";
+    shareUrl.hidden=false;
+    shareUrl.select();
+  }
+};
 function makeButton(label,css,pic){
   const b=document.createElement("button");
   b.type="button";
@@ -20,6 +40,12 @@ function makeButton(label,css,pic){
   return b;
 }
 function choose(theme) {
+  const url=new URL(document.querySelector('link[rel=canonical]').href);
+  url.searchParams.set("theme",theme);
+  url.hash="preview";
+  shareUrl.hidden=true;
+  shareUrl.value=url.href;
+  shareLabel.textContent="复制主题链接";
   document.getElementById("name").textContent=names[theme];
   document.getElementById("prompt").textContent=isTouch.matches?"轻点图案看用途":"移到图案上试一试";
   note.textContent="点击头像切换主题 · 网页仅展示静态帧";
@@ -47,4 +73,5 @@ for (const [id,name] of Object.entries(names)){
   b.onclick=()=>choose(id);
   themes.append(b);
 }
-choose("maruko");
+const initial=new URLSearchParams(location.search).get("theme");
+choose(Object.hasOwn(names,initial)?initial:"maruko");
