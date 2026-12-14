@@ -1,17 +1,43 @@
-# 樱桃光标
+# 🍒 樱桃光标 · CherryCursor
 
-Windows 10 / 11 本地光标管理器，WPF 与 .NET Framework 4.8。编译和运行均不需要联网。
+把 Mac 上的 **Mousecape 主题带到 Windows**，也可以用一张 **GIF 做动态鼠标指针**。先在文字、链接和窗口边缘试试手感，满意后再应用到桌面。
 
-![樱桃光标主界面](docs/preview.png)
+**[下载 Windows 免安装版](https://github.com/chenggong0306/CherryCursor/releases/latest/download/CherryCursor-Windows.zip)**　·　**[在线试用 6 套主题](https://chenggong0306.github.io/CherryCursor/)**　·　[版本说明与校验值](https://github.com/chenggong0306/CherryCursor/releases/latest)　·　[English](README.en.md)
 
-## 主要功能
+[![Windows 构建与测试](https://github.com/chenggong0306/CherryCursor/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/chenggong0306/CherryCursor/actions/workflows/windows.yml)
 
-- 在 6 套内置主题和自定义主题之间切换，预览 Windows 的 17 种指针状态。
-- 在试用区体验文字选择、链接悬停和窗口缩放等操作，确认后再应用到 Windows。
-- 导入含 PNG 图像的 Mousecape `.cape`、Windows 光标文件夹、ZIP 或 INF 配置，支持 CUR、ANI、PNG、GIF 和 ICO。
-- 调整指针大小和点击位置，导出 Windows 光标包，或恢复首次应用前的指针方案。
+[![樱桃光标主界面，点击进入在线试用](docs/preview.png)](https://chenggong0306.github.io/CherryCursor/)
 
-操作步骤和格式限制见[使用说明](使用说明.txt)。
+## 第一次换光标
+
+1. 解压 **CherryCursor-Windows.zip**，双击 `樱桃光标.exe`。打开程序不会修改系统指针。下载页里的 Source code 是给自行编译的人用的。
+2. 选「樱桃小丸子」，点 **试用指针**。从空白处移到文字，再移到链接，看小丸子从眨眼变成戴眼镜、冒爱心。想让鼠标停着也会动，试试「奶茶鼠 2.0」或「轻松熊」。
+3. 把大小调到顺手的 **32–128 px**，点 **应用主题**。关掉软件仍然生效。想换回来，重新打开程序点 **恢复原光标**。
+
+适用于 Windows 10 / 11 和 .NET Framework 4.8，简体中文界面，可离线使用。1.0 版 ZIP 约 8.3 MB，程序未签名，下载后可[核对 SHA-256](https://github.com/chenggong0306/CherryCursor/releases/latest) 或自行编译。
+
+## 用自己的图案
+
+| 你手里的素材 | 怎么用 |
+| --- | --- |
+| Mac 上的 Mousecape 主题 | 拖入含 PNG 图案的 `.cape` 文件。支持 XML 和二进制格式，暂不支持纯 HEIC 包。 |
+| GIF、PNG、ICO、CUR 或 ANI | 点开要替换的那格，拖入文件，把红色十字移到箭头尖或指尖。动画每个指针最多 128 帧。 |
+| Windows 光标包 | 拖入文件夹、ZIP 或带有配套光标的 `Install.inf`。只读取 INF 配置，导入时不会运行安装命令。 |
+
+Windows 有 17 种指针状态。主题没有覆盖的位置会用 Windows 默认指针。编辑内置主题会创建副本，点 **导出** 可带着整套 ZIP 去另一台电脑使用。
+
+| 深色背景下试用奶茶鼠 | 放大调整点击位置 |
+| --- | --- |
+| [![深色预览](docs/milk-night.png)](docs/milk-night.png) | [![图案编辑器](docs/editor.png)](docs/editor.png) |
+
+## 想换回来，或遇到问题
+
+- **恢复原光标** 会找回首次应用前的方案和大小。**Windows 默认** 会切到系统默认，仍保留备份。移除软件前请先恢复并导出要保留的主题，再清理 `%LOCALAPPDATA%\CherryCursor`。
+- 网页试用只展示静态帧。远程桌面、部分游戏和网页可能自己绘制光标，建议先在本机的「试用指针」窗口对比。
+- 查看[完整使用说明](使用说明.txt)和[主题来源与署名](CREDITS.md)。如果它帮你用上了喜欢的光标，欢迎点 **Star** 收藏。遇到导入失败，请[反馈文件格式、Windows 版本和出问题的指针状态](https://github.com/chenggong0306/CherryCursor/issues/new/choose)。
+
+<details>
+<summary>开发者指南 · 编译、测试与代码结构</summary>
 
 ## 编译
 
@@ -21,7 +47,7 @@ Windows 10 / 11 本地光标管理器，WPF 与 .NET Framework 4.8。编译和�
 .\Build.ps1
 ```
 
-程序输出到 bin\樱桃光标.exe。默认使用 Windows 目录下 .NET Framework v4.0.30319 的 csc.exe。Builtins.zip、Cherry.ico 和 Logo.png 已准备好，编译时会作为资源嵌入。
+程序使用 C#、WPF 和 .NET Framework 4.8，输出到 `bin\樱桃光标.exe`。默认使用 Windows 目录下 .NET Framework v4.0.30319 的 csc.exe。Builtins.zip、Cherry.ico 和 Logo.png 已准备好，编译时会作为资源嵌入。
 
 ## 验证
 
@@ -38,4 +64,6 @@ Windows 10 / 11 本地光标管理器，WPF 与 .NET Framework 4.8。编译和�
 3. Cape.cs 读取 Mousecape 的属性列表，Packs.cs 读取文件夹或压缩包并匹配 Windows 的 17 个角色。Codec.cs 负责图像与 CUR / ANI 文件的转换。UserStore.cs 保存未按应用尺寸缩小的用户主题。
 4. Engine.cs 的 Apply、Reset、Restore 只处理当前用户。应用前备份原方案并验证每个文件能被 Windows 加载。异常时尝试回退。测试通过构造参数 sandbox 选择内存存储。
 
-内置素材供本机个人使用，未附带再分发或商业授权。
+</details>
+
+内置素材供个人体验，角色及图案的权利归各自权利人所有，未附带再分发或商业授权。
