@@ -1,0 +1,21 @@
+# Local builds
+/bin/
+/obj/
+*.exe
+*.pdb
+*.dll
+*.user
+.vs/
+__pycache__/
+
+# Generated screenshots and temporary verification data
+/qa/test-*/
+/qa/*.png
+*.hash
+*.cstheme
+*.tmp
+*.dat
+
+# The bundled themes are part of the build.
+*.zip
+!/Builtins.zip
