@@ -1,0 +1,27 @@
+name: Windows
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '*.md', '*.txt', '.github/ISSUE_TEMPLATE/**']
+  pull_request:
+    paths-ignore: ['docs/**', '*.md', '*.txt', '.github/ISSUE_TEMPLATE/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and check six themes
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Build portable Windows app
+        shell: pwsh
+        run: ./Build.ps1
+      - name: Test theme imports, exports and recovery in a sandbox
+        shell: pwsh
+        run: ./Build.ps1 -Test
