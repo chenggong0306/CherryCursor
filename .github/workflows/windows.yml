@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    name: Build and check six themes
+    name: Build and check all built-in themes
     runs-on: windows-2025
     timeout-minutes: 8
     steps:

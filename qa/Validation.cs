@@ -22,10 +22,16 @@ namespace CursorStudio {
     internal void Verify(string home){
         Snapshot("main",1100,752);
         Snapshot("high-dpi",1100,752,2);
-        new System.Windows.Interop.WindowInteropHelper(this).EnsureHandle();
-        Ensure(all.Count==6 && focus.Count==17 && focus.Id=="maruko","Initial state");
-        var menu=(StackPanel)Find<StackPanel>("Library");
+        const int builtins=7;
+        Ensure(all.Count==builtins && focus.Count==17 && focus.Id=="maruko","Initial state");
+        var menu=Find<StackPanel>("Library");
         ((Button)menu.Children[1]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var dog=focus;
+        Ensure(dog.Id=="dog" && dog.BuiltIn && !dog.Animated && dog.Count==17 && dog.Size==48 && !engine.HasBackup,"Dog theme");
+        Ensure(dog.Items.All(c=>c.X>=0 && c.X<1 && c.Y>=0 && c.Y<1),"Dog hotspots");
+        Snapshot("dog",1100,752);
+        new System.Windows.Interop.WindowInteropHelper(this).EnsureHandle();
+        ((Button)menu.Children[all.FindIndex(t=>t.Id=="milk")]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Ensure(focus.Id=="milk" && !engine.HasBackup,"theme select must not install");
         ButtonAt("BackgroundMode").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Ensure(night,"background toggle");
@@ -57,7 +63,7 @@ namespace CursorStudio {
         engine.Restore();Ensure(!engine.HasBackup && engine.CurrentId==null,"restore");
         var one=App.Builtins()[0].Fork("我的小丸子");
         SaveNew(one);
-        Ensure(all.Count==7 && focus.Id==one.Id,"Clone");
+        Ensure(all.Count==builtins+1 && focus.Id==one.Id,"Clone");
         ApplyNow();
         Ensure(engine.Matches(one.Encode()),"loaded image identity");
         var changed=one.Fork("编辑过的小丸子");
@@ -68,15 +74,20 @@ namespace CursorStudio {
         Ensure(second.focus.Id==one.Id && second.unsynced.Contains(one.Id),"unsaved application marker");
         second.Close();
         engine.Restore();
+        var personal=dog.Fork("大笨狗 · 完整17项");
+        personal.Size=64;
+        SaveNew(personal);
         string sample=Path.Combine(home,"奶茶鼠.cape");
         using(var z=new System.IO.Compression.ZipArchive(App.Data("Builtins.zip"),System.IO.Compression.ZipArchiveMode.Read))
             File.WriteAllBytes(sample,App.Raw(z.GetEntry("milk.cape").Open()));
         ImportPath(sample);
-        Ensure(focus.Animated && all.Count==8,"Cape");
+        Ensure(focus.Animated && all.Count==builtins+3,"Cape");
         var other=new Studio(home,true);
-        Ensure(other.all.Count==8 && other.all[0].Animated,"Restart");
+        Ensure(other.all.Count==builtins+3 && other.all.Any(t=>t.Id==focus.Id && t.Animated),"Restart");
+        Ensure(other.all.Any(t=>t.Id==personal.Id && !t.BuiltIn && t.Name==personal.Name && t.Size==64)
+            && other.all.Any(t=>t.Id=="dog" && t.BuiltIn && t.Size==48),"Custom and built-in Dog themes coexist");
         other.Close();
-        Console.WriteLine("OK signed-off: 6 sets x 4 sizes, 6 previews, 6 exports + reimports, reset, restore, custom copies, .cape import and persistence.");
+        Console.WriteLine("OK signed-off: "+builtins+" themes x 4 sizes, previews, exports + reimports, reset, restore, custom copies, .cape import and persistence.");
     }
  }
  class Validation {

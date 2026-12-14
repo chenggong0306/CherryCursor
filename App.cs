@@ -13,7 +13,7 @@ using System.Windows.Media.Imaging;
 [assembly: AssemblyTitle("樱桃光标")]
 [assembly: AssemblyDescription("Windows 光标主题管理器")]
 [assembly: AssemblyProduct("樱桃光标")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 namespace CursorStudio {
  internal static class App {
@@ -23,18 +23,24 @@ namespace CursorStudio {
       using(input) using(var b=new MemoryStream()){input.CopyTo(b);return b.ToArray();}
     }
     internal static object Markup(string key){using(var s=Data(key))return XamlReader.Load(s);}
+    static Theme PngTheme(ZipArchive z,string id,string name,string prefix,string points) {
+      var theme=new Theme{Id=id,Name=name};
+      using(var reader=new StreamReader(z.GetEntry(prefix+points).Open())){
+        for(int i=0;i<Slots.Keys.Length;i++){
+          var c=Codec.Read(Raw(z.GetEntry(prefix+Slots.Keys[i]+".png").Open()),".png");
+          var pt=reader.ReadLine().Split(new[]{' ','\t'},StringSplitOptions.RemoveEmptyEntries);
+          c.X=Double.Parse(pt[0],CultureInfo.InvariantCulture);
+          c.Y=Double.Parse(pt[1],CultureInfo.InvariantCulture);
+          theme.Items[i]=c;
+        }
+      }
+      return theme;
+    }
     internal static List<Theme> Builtins() {
       var ts=new List<Theme>();
       using(var z=new ZipArchive(Data("Builtins.zip"),ZipArchiveMode.Read)){
-        var first=new Theme{Id="maruko",Name="樱桃小丸子"};
-        var map=System.Text.Encoding.UTF8.GetString(Raw(z.GetEntry("maruko.txt").Open())).Split('\n');
-        for(int i=0;i<17;i++){
-            var c=Codec.Read(Raw(z.GetEntry(Slots.Keys[i]+".png").Open()),".png");
-            var pt=map[i].Trim().Split(' ');
-            c.X=Double.Parse(pt[0],CultureInfo.InvariantCulture);c.Y=Double.Parse(pt[1],CultureInfo.InvariantCulture);
-            first.Items[i]=c;
-        }
-        ts.Add(first);
+        ts.Add(PngTheme(z,"maruko","樱桃小丸子","","maruko.txt"));
+        ts.Add(PngTheme(z,"dog","大笨狗","dog/","points.txt"));
         string[] keys={"milk","bear","miffy","girls","naiwa"}, names={"奶茶鼠 2.0","轻松熊","米菲 Miffy","飞天小女警","奶蛙"};
         for(int i=0;i<keys.Length;i++) {
             var t=Cape.Read(Raw(z.GetEntry(keys[i]+".cape").Open()));

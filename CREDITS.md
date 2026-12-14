@@ -4,6 +4,7 @@
 
 | 内置主题 | 来源或参考 | Windows 中的表现 |
 | --- | --- | --- |
+| 大笨狗 | 12 项按[你自己做吧 · 大笨狗鼠标指针皮肤](https://www.xiaohongshu.com/discovery/item/695f765f000000001a029ad4)展示图适配。垂直调整、两种对角调整、位置选择和人员选择共 5 项由 AI 辅助补绘 | 17 项，随操作换图，静止时不播放动画 |
 | 樱桃小丸子 | 根据角色形象制作的非官方 AI 辅助绘图，参考 [LINE 角色表情](https://store.line.me/emojishop/product/5adef0b8031a67c6648c64a3/zh-Hant)。角色版权归 SAKURA PRODUCTION / NIPPON ANIMATION 等相应权利人 | 17 项，随操作换图 |
 | 奶茶鼠 2.0 | [你自己做吧 · 奶茶鼠 2.0 动态鼠标指针皮肤](https://www.xiaohongshu.com/discovery/item/6afd5e52000000002b01e546) | 15 项，含连续动画 |
 | 轻松熊 | [小地瓜瓜 · 轻松熊来了](https://www.xiaohongshu.com/discovery/item/693109c3000000001d03c119) | 13 项，含连续动画 |

@@ -2,13 +2,15 @@
 
 把 Mac 上的 **Mousecape 主题带到 Windows**，也可以用一张 **GIF 做动态鼠标指针**。先在文字、链接和窗口边缘试试手感，满意后再应用到桌面。
 
-**[下载 Windows 免安装版](https://github.com/chenggong0306/CherryCursor/releases/latest/download/CherryCursor-Windows.zip)**　·　**[在线试用 6 套主题](https://chenggong0306.github.io/CherryCursor/)**　·　[版本说明与校验值](https://github.com/chenggong0306/CherryCursor/releases/latest)　·　[English](README.en.md)
+**[下载 Windows 免安装版](https://github.com/chenggong0306/CherryCursor/releases/latest/download/CherryCursor-Windows.zip)**　·　**[在线试用 7 套主题](https://chenggong0306.github.io/CherryCursor/)**　·　[版本说明与校验值](https://github.com/chenggong0306/CherryCursor/releases/latest)　·　[English](README.en.md)
 
 [![Windows 构建与测试](https://github.com/chenggong0306/CherryCursor/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/chenggong0306/CherryCursor/actions/workflows/windows.yml)
 
-[![樱桃光标主界面，点击进入在线试用](docs/preview.png)](https://chenggong0306.github.io/CherryCursor/)
+**1.1 新增 [大笨狗的 17 种工作状态](https://chenggong0306.github.io/CherryCursor/?theme=dog#preview)**。移到文字上，小狗打开电脑。移到链接上，它就举起小旗。新版已内置，仍在使用 1.0 的朋友可以[单独下载大笨狗主题](https://github.com/chenggong0306/CherryCursor/releases/download/v1.1.0/CherryCursor-Dog.zip)，直接把 ZIP 拖进樱桃光标。
 
-**选一套在线试试**　[樱桃小丸子](https://chenggong0306.github.io/CherryCursor/?theme=maruko#preview) · [奶茶鼠](https://chenggong0306.github.io/CherryCursor/?theme=milk#preview) · [轻松熊](https://chenggong0306.github.io/CherryCursor/?theme=bear#preview) · [米菲](https://chenggong0306.github.io/CherryCursor/?theme=miffy#preview) · [飞天小女警](https://chenggong0306.github.io/CherryCursor/?theme=girls#preview) · [奶蛙](https://chenggong0306.github.io/CherryCursor/?theme=naiwa#preview)
+[![樱桃光标中的大笨狗，点击在线试用 17 种指针](docs/preview.png)](https://chenggong0306.github.io/CherryCursor/?theme=dog#preview)
+
+**选一套在线试试**　[大笨狗](https://chenggong0306.github.io/CherryCursor/?theme=dog#preview) · [樱桃小丸子](https://chenggong0306.github.io/CherryCursor/?theme=maruko#preview) · [奶茶鼠](https://chenggong0306.github.io/CherryCursor/?theme=milk#preview) · [轻松熊](https://chenggong0306.github.io/CherryCursor/?theme=bear#preview) · [米菲](https://chenggong0306.github.io/CherryCursor/?theme=miffy#preview) · [飞天小女警](https://chenggong0306.github.io/CherryCursor/?theme=girls#preview) · [奶蛙](https://chenggong0306.github.io/CherryCursor/?theme=naiwa#preview)
 
 ## 第一次换光标
 
@@ -16,7 +18,7 @@
 2. 选「樱桃小丸子」，点 **试用指针**。从空白处移到文字，再移到链接，看小丸子从眨眼变成戴眼镜、冒爱心。想让鼠标停着也会动，试试「奶茶鼠 2.0」或「轻松熊」。
 3. 把大小调到顺手的 **32–128 px**，点 **应用主题**。关掉软件仍然生效。想换回来，重新打开程序点 **恢复原光标**。
 
-适用于 Windows 10 / 11 和 .NET Framework 4.8，简体中文界面，可离线使用。1.0 版 ZIP 约 8.3 MB，程序未签名，下载后可[核对 SHA-256](https://github.com/chenggong0306/CherryCursor/releases/latest) 或自行编译。
+适用于 Windows 10 / 11 和 .NET Framework 4.8，简体中文界面，可离线使用。程序未签名，下载后可[核对 SHA-256](https://github.com/chenggong0306/CherryCursor/releases/latest) 或自行编译。
 
 ## 用自己的图案
 
@@ -61,7 +63,7 @@ Windows 有 17 种指针状态。主题没有覆盖的位置会用 Windows 默�
 
 ## 读代码的顺序
 
-1. App.cs 加载六套主题并打开窗口。Models.cs 里 Theme 是主题，Clip 保存单个指针的画面、各帧时长和点击位置。
+1. App.cs 加载内置主题并打开窗口。Models.cs 里 Theme 是主题，Clip 保存单个指针的画面、各帧时长和点击位置。
 2. Main.xaml 与 Styles.xaml 决定布局和样式。Studio.cs 管列表、卡片、动画预览和状态，Actions.cs 负责按钮交互和试用区。SlotEditor.cs 处理替换图案、暂停动画和点击位置微调。
 3. Cape.cs 读取 Mousecape 的属性列表，Packs.cs 读取文件夹或压缩包并匹配 Windows 的 17 个角色。Codec.cs 负责图像与 CUR / ANI 文件的转换。UserStore.cs 保存未按应用尺寸缩小的用户主题。
 4. Engine.cs 的 Apply、Reset、Restore 只处理当前用户。应用前备份原方案并验证每个文件能被 Windows 加载。异常时尝试回退。测试通过构造参数 sandbox 选择内存存储。
