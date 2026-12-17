@@ -18,6 +18,7 @@ namespace CursorStudio {
     readonly string folder;
     readonly Engine engine;
     readonly List<Theme> all;
+    readonly Theme bundled;
     internal Theme focus;
     string active;
     int activeSize;
@@ -33,7 +34,7 @@ namespace CursorStudio {
         var b=ButtonAt(id);b.Content=obj;
         b.Click+=delegate{Try(run);};
     }
-    internal Studio(string home,bool sandbox) {
+    internal Studio(string home,bool sandbox,string bundleDirectory=null) {
         folder=Path.Combine(home,"Themes");engine=new Engine(Path.Combine(home,"Windows"),sandbox);
         Title="樱桃光标";FontFamily=UI.Font;Foreground=UI.B(UI.Ink);FontSize=14;
         WindowStartupLocation=WindowStartupLocation.CenterScreen;
@@ -86,14 +87,31 @@ namespace CursorStudio {
         };
         noteTimer.Interval=TimeSpan.FromSeconds(3.8);
         noteTimer.Tick+=delegate{noteTimer.Stop();Find<Border>("Toast").Visibility=Visibility.Collapsed;};
-        active=engine.CurrentId; activeSize=engine.CurrentSize;
+        bool legacy;
+        active=engine.CurrentTheme(out legacy); activeSize=engine.CurrentSize;
         all=App.Builtins();
+        string warning=null;
+        if(bundleDirectory!=null) {
+            try { bundled=Packs.Bundled(bundleDirectory); }
+            catch(Exception e) {
+                if(e is OutOfMemoryException || e is StackOverflowException)throw;
+                warning="随包主题读取失败，请将整个 ZIP 解压到新文件夹再打开。";
+                if(all.Count==0)throw new InvalidDataException(warning+"\n"+e.Message,e);
+            }
+        }
+        if(all.Count==0 && bundled==null)
+            throw new InvalidDataException("未找到随包主题。请先将 ZIP 全部解压，再打开解压目录里的「樱桃光标.exe」。\n请将程序、scheme.json 和 Cursors 文件夹放在一起。");
         int skipped;var custom=UserStore.Load(folder,out skipped);
         all.InsertRange(0,custom);
+        if(bundled!=null){
+            bundled.Size=Normalize(bundled.Size);
+            all.Insert(0,bundled);
+        }
         var current=all.FirstOrDefault(t=>t.Id==active);
         if(current!=null && activeSize>=32 && activeSize<=128){
             if(current.BuiltIn)current.Size=activeSize;
-            else {
+            if(legacy)unsynced.Add(current.Id);
+            else if(!current.BuiltIn || current==bundled) {
                 try { if(!engine.Matches(current.Encode()))unsynced.Add(current.Id); }
                 catch(IOException){unsynced.Add(current.Id);}
                 catch(UnauthorizedAccessException){unsynced.Add(current.Id);}
@@ -105,8 +123,9 @@ namespace CursorStudio {
             if(previous!=active)UpdateList();
             SyncButtons();
         };
-        Select(current??all[0]);
-        if(skipped>0) Note("跳过了 "+skipped+" 个无法读取的本地主题。");
+        Select(bundled??current??all[0]);
+        if(warning!=null) Note(warning);
+        else if(skipped>0) Note("跳过了 "+skipped+" 个无法读取的本地主题。");
         timer.Interval=TimeSpan.FromMilliseconds(32);
         timer.Tick+=delegate{
            if(WindowState==WindowState.Minimized)return;
@@ -135,16 +154,19 @@ namespace CursorStudio {
             noteTimer.Stop();Find<Border>("Toast").Visibility=Visibility.Collapsed;
             Find<TextBlock>("Heading").Text=t.Name;Find<TextBlock>("Heading").ToolTip=t.Name;
             Find<Slider>("Sizing").Value=t.Size;
-            Find<TextBlock>("Kind").Text=t.Animated?"动态":"静态";
+            int movies=t.Items.Count(c=>c!=null && c.IsMovie);
+            Find<TextBlock>("Kind").Text=movies>0 && movies<t.Count?movies+" 款动态":t.Animated?"动态":"静态";
             Find<TextBlock>("Kind").Foreground=UI.B(t.Animated?"#875800":"#636776");
             Find<Border>("KindBox").Background=UI.B(t.Animated?"#FFF1CA":"#E9EBF1");
-            int missing=17-t.Count;
-            Find<TextBlock>("Subtitle").Text=t.Count+" 种指针"+(missing>0?"，另 "+missing+" 项使用系统默认":"")+"  ·  点击图案可编辑";
             UpdateList();UpdateTiles();SyncButtons();
         }finally{selecting=false;}
     }
     void SyncButtons(){
         bool applied=focus.Id==active && activeSize==focus.Size && !unsynced.Contains(focus.Id);
+        int missing=17-focus.Count;
+        string hint=unsynced.Contains(focus.Id)?"点击「应用主题」更新系统指针":
+            focus!=bundled?"点击图案可编辑":applied?"关闭窗口后仍可使用":"点右下角「应用主题」即可使用";
+        Find<TextBlock>("Subtitle").Text=focus.Count+" 种指针"+(missing>0?"，另 "+missing+" 项使用系统默认":"")+"  ·  "+hint;
         var a=ButtonAt("Apply");
         a.Content=UI.Pair("check",applied?"已应用":"应用主题","White",14,18,true);
         a.Background=UI.B(applied?"#21865F":UI.Red);
@@ -171,7 +193,7 @@ namespace CursorStudio {
             var sub=UI.Label((t.Animated?"动态":"静态")+"  ·  "+t.Count+" 种",11.5,sel?"#AD5766":UI.Muted);
             sub.Margin=new Thickness(0,3,0,0);
             words.Children.Add(sub);UI.Position(item,words,1);
-            if(t.Id==active)UI.Position(item,UI.Icon("check",16,"#219267",2.8),2);
+            if(t.Id==active && !unsynced.Contains(t.Id))UI.Position(item,UI.Icon("check",16,"#219267",2.8),2);
             var b=UI.Btn(null,()=>Select(t),"Plain");
             b.Content=item;b.HorizontalContentAlignment=HorizontalAlignment.Stretch;
             b.Height=62;b.Margin=new Thickness(0,2,1,2);b.Padding=new Thickness(10,0,6,0);

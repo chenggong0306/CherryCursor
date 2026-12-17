@@ -17,6 +17,7 @@ namespace CursorStudio {
         const string DefaultScheme = "Windows Aero";
         const string Format = "CherryCursor.V1";
         const string Marker = "theme.txt";
+        const string Renderer = "MultiSize.1";
         static readonly string[] Roles = ("Arrow Help AppStarting Wait Crosshair IBeam NWPen No " +
             "SizeNS SizeWE SizeNWSE SizeNESW SizeAll UpArrow Hand Pin Person").Split(' ');
         static readonly string[] Fields = Roles.Concat(new[] { Scheme, "CursorBaseSize", "Scheme Source", "" }).ToArray();
@@ -136,27 +137,29 @@ namespace CursorStudio {
                 Guid.TryParseExact(leaf.Substring(prefix.Length), "N", out ignored) &&
                 (File.GetAttributes(dir) & FileAttributes.ReparsePoint) == 0;
         }
-        public string CurrentId {
-            get {
-                lock (Gate) {
-                    Slot name = Get(""), entry = Get(Scheme);
-                    if (name == null || !Same(name.Value as string, Scheme) || entry == null ||
-                        !(entry.Value is string)) return null;
-                    string[] paths = ((string)entry.Value).Split(',');
-                    if (paths.Length != Roles.Length) return null;
-                    string dir = null;
-                    for (int i = 0; i < paths.Length; ++i) {
-                        Slot active = Get(Roles[i]);
-                        if (active == null || !Same(active.Value as string, paths[i])) return null;
-                        if (paths[i].StartsWith(pathBase + "\\", StringComparison.OrdinalIgnoreCase))
-                            dir = Path.GetDirectoryName(Environment.ExpandEnvironmentVariables(paths[i]));
-                    }
-                    if (dir == null || !Directory.Exists(dir) || !Owned(dir)) return null;
-                    string file = Path.Combine(dir, Marker);
-                    if (!File.Exists(file)) return null;
-                    var lines = File.ReadAllLines(file);
-                    return lines.Length >= 2 && lines[0] == Format && ValidId(lines[1]) ? lines[1] : null;
+        public string CurrentId { get { bool legacy; return CurrentTheme(out legacy); } }
+        internal string CurrentTheme(out bool legacy) {
+            legacy=false;
+            lock (Gate) {
+                Slot name = Get(""), entry = Get(Scheme);
+                if (name == null || !Same(name.Value as string, Scheme) || entry == null ||
+                    !(entry.Value is string)) return null;
+                string[] paths = ((string)entry.Value).Split(',');
+                if (paths.Length != Roles.Length) return null;
+                string dir = null;
+                for (int i = 0; i < paths.Length; ++i) {
+                    Slot active = Get(Roles[i]);
+                    if (active == null || !Same(active.Value as string, paths[i])) return null;
+                    if (paths[i].StartsWith(pathBase + "\\", StringComparison.OrdinalIgnoreCase))
+                        dir = Path.GetDirectoryName(Environment.ExpandEnvironmentVariables(paths[i]));
                 }
+                if (dir == null || !Directory.Exists(dir) || !Owned(dir)) return null;
+                string file = Path.Combine(dir, Marker);
+                if (!File.Exists(file)) return null;
+                var lines = File.ReadAllLines(file);
+                if(lines.Length<2 || lines[0]!=Format || !ValidId(lines[1]))return null;
+                legacy=lines.Length<4 || lines[3]!=Renderer;
+                return lines[1];
             }
         }
 
@@ -253,7 +256,7 @@ namespace CursorStudio {
         Dictionary<string, Slot> Stage(string dir, string id, string name, int size, byte[][] files) {
             var result = Defaults(null);
             Directory.CreateDirectory(dir);
-            File.WriteAllLines(Path.Combine(dir, Marker), new[] { Format, id, name }, Encoding.UTF8);
+            File.WriteAllLines(Path.Combine(dir, Marker), new[] { Format, id, name, Renderer }, Encoding.UTF8);
             for (int i = 0; i < files.Length; ++i) {
                 if (files[i] == null) continue;
                 string file = Roles[i] + Extension(files[i]);

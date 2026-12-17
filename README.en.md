@@ -6,7 +6,9 @@
 
 Bring a Mousecape `.cape` theme to Windows or turn a GIF into an animated cursor. Try it over text, links and resize handles before changing your system pointers.
 
-**New in 1.1** — [Try all 17 dog pointers](https://chenggong0306.github.io/CherryCursor/?theme=dog#preview). The dog opens a laptop over text and waves a flag over links. Each role has a still image. Version 1.1 includes the theme. On 1.0, drag the [standalone dog ZIP](https://github.com/chenggong0306/CherryCursor/releases/download/v1.1.0/CherryCursor-Dog.zip) into CherryCursor.
+**Version 1.1.2 improves high-DPI cursors.** For a 48 px static pointer, CherryCursor can generate 60 px and 72 px variants directly from the original artwork for Windows to use at different display scales. Available sizes depend on source resolution and, for animated cursors, the file size budget.
+
+**Upgrading? Apply your theme once more.** Close the old app, extract the new ZIP into a fresh folder, select your usual theme and click **应用主题** (Apply). Keep your preferred size. Opening the new app alone leaves the existing pointer files in use.
 
 [![CherryCursor showing the seven built-in themes and all 17 dog pointers](docs/preview.png)](https://chenggong0306.github.io/CherryCursor/?theme=dog#preview)
 
@@ -39,5 +41,7 @@ Run these commands in PowerShell from the repository root on Windows.
 ```
 
 The build produces `bin\樱桃光标.exe`. Tests exercise all built-in themes, ZIP round trips and recovery using simulated settings. They leave your system pointers unchanged.
+
+For a single-theme bundle, run `.\Build.ps1 -ThemeOnly`. Extract an exported theme, place `bin\theme-only\樱桃光标.exe` alongside `scheme.json` and the `Cursors` folder, then zip all three together. This build omits the built-in themes. After extraction, the app selects the bundled theme for preview and waits for the user to click **应用主题** (Apply).
 
 [Art credits](CREDITS.md) · [Feedback](https://github.com/chenggong0306/CherryCursor/issues/new/choose)

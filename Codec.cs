@@ -328,14 +328,13 @@ namespace CursorStudio
 
         // Area sampling for reductions and bilinear interpolation for enlargement.
         // Weight RGB by alpha to avoid black fringes around transparent edges.
-        static byte[] Fit(BitmapSource source,int side,out int rw,out int rh)
+        static byte[] Fit(byte[] src,int w,int h,int side,out int rw,out int rh)
         {
-            int w=source.PixelWidth,h=source.PixelHeight;
             double factor=(double)side/Math.Max(w,h);
             rw=Math.Max(1,(int)Math.Round(w*factor));
             rh=Math.Max(1,(int)Math.Round(h*factor));
             int ox=(side-rw)/2,oy=(side-rh)/2;
-            byte[] src=Pixels(source),dest=new byte[side*side*4];
+            byte[] dest=new byte[side*side*4];
             double dx=(double)w/rw,dy=(double)h/rh;
             for(int y=0;y<rh;y++) for(int x=0;x<rw;x++)
             {
@@ -359,36 +358,122 @@ namespace CursorStudio
             }
             return dest;
         }
-        static byte[] EncodeCursor(BitmapSource source,int side,double x,double y)
+        // Only boost local contrast inside solid artwork. Never change alpha or
+        // sample a transparent neighbour (which would add a fringe to the tip).
+        static void Detail(byte[] pixels,int side)
         {
-            int w,h;
-            byte[] pixels=Fit(source,side,out w,out h);
+            var src=(byte[])pixels.Clone();
+            int row=side*4;
+            for(int y=1;y<side-1;y++) for(int x=1;x<side-1;x++)
+            {
+                int p=y*row+x*4;
+                if(src[p+3]!=255 || src[p-1]!=255 || src[p+7]!=255 ||
+                   src[p-row+3]!=255 || src[p+row+3]!=255)continue;
+                for(int c=p;c<p+3;c++)
+                {
+                    int diff=4*src[c]-src[c-4]-src[c+4]-src[c-row]-src[c+row];
+                    int boost=Math.Max(-12,Math.Min(12,diff/16));
+                    pixels[c]=(byte)Math.Max(0,Math.Min(255,src[c]+boost));
+                }
+            }
+        }
+
+        static int DibLength(int side) { return 40+side*(4*side+4*((side+31)/32)); }
+        static void WriteBitmap(BinaryWriter wr,byte[] pixels,int side,bool png)
+        {
+            if(png)
+            {
+                var encoder=new PngBitmapEncoder();
+                encoder.Frames.Add(BitmapFrame.Create(Raster(side,side,pixels)));
+                using(var data=new MemoryStream())
+                {
+                    encoder.Save(data);
+                    data.WriteTo(wr.BaseStream);
+                }
+                return;
+            }
             int stride=4*((side+31)/32);
             byte[] mask=new byte[stride*side];
-            int bytes=pixels.Length+mask.Length;
+            wr.Write(40);wr.Write(side);wr.Write(side*2);wr.Write((ushort)1);wr.Write((ushort)32);
+            wr.Write(0);wr.Write(pixels.Length+mask.Length);wr.Write(0L);wr.Write(0L);
+            for(int yy=0;yy<side;yy++)
+            {
+                int row=(side-yy-1)*side*4;
+                wr.Write(pixels,row,side*4);
+                for(int xx=0;xx<side;xx++) if(pixels[row+xx*4+3]==0)
+                    mask[yy*stride+xx/8]|=(byte)(128>>(xx%8));
+            }
+            wr.Write(mask);
+        }
+        // The first entry is the requested size for callers loading at 0x0.
+        // Every tier is sampled from the original, never from a smaller tier.
+        static int[] WindowsSizes(Clip clip,int size,int frameBudget)
+        {
+            int top=256;
+            foreach(var f in clip.Frames)top=Math.Min(top,Math.Max(f.PixelWidth,f.PixelHeight));
+            var sizes=new List<int>{size};
+            if(top<=size)return sizes.ToArray();
+            if(clip.Frames.Length==1)
+            {
+                foreach(int n in new[]{32,48,64,80,96,128,(size*5+2)/4,(size*3+1)/2,size*2,top})
+                    if(n<=top && !sizes.Contains(n))sizes.Add(n);
+            }
+            else
+            {
+                // Keep an intermediate 2x image when the master is too far
+                // above that target. Budget for the uncompressed worst case.
+                int left=frameBudget-22-DibLength(size);
+                foreach(int n in new[]{size*3<=top ? size*2 : top,top,192,160,128,96,64})
+                {
+                    if(n<=sizes[sizes.Count-1] || n>top || 16+DibLength(n)>left)continue;
+                    sizes.Add(n);
+                    left-=16+DibLength(n);
+                }
+            }
+            return sizes.ToArray();
+        }
+
+        static byte[] EncodeCursor(BitmapSource src,int[] sizes,double x,double y,bool detail,bool png)
+        {
             using(var stream=new MemoryStream())
             using(var wr=new BinaryWriter(stream))
             {
-                wr.Write((ushort)0);wr.Write((ushort)2);wr.Write((ushort)1);
-                wr.Write((byte)side);wr.Write((byte)side);wr.Write((ushort)0);
-                wr.Write((ushort)((side-w)/2+Math.Min(w-1,(int)(x*w+1e-7))));
-                wr.Write((ushort)((side-h)/2+Math.Min(h-1,(int)(y*h+1e-7))));
-                wr.Write(40+bytes);wr.Write(22);
-                wr.Write(40);wr.Write(side);wr.Write(side*2);wr.Write((ushort)1);wr.Write((ushort)32);
-                wr.Write(0);wr.Write(bytes);wr.Write(0L);wr.Write(0L);
-                for(int yy=0;yy<side;yy++)
+                wr.Write((ushort)0);wr.Write((ushort)2);wr.Write((ushort)sizes.Length);
+                byte[] original=Pixels(src);
+                int offset=6+16*sizes.Length;
+                for(int i=0;i<sizes.Length;i++)
                 {
-                    int row=(side-yy-1)*side*4;
-                    wr.Write(pixels,row,side*4);
-                    for(int xx=0;xx<side;xx++) if(pixels[row+xx*4+3]==0)
-                        mask[yy*stride+xx/8]|=(byte)(128>>(xx%8));
+                    if(png && offset>UInt16.MaxValue)return null;
+                    int side=sizes[i],w=side,h=side;
+                    byte[] pixels;
+                    if(src.PixelWidth==side && src.PixelHeight==side)pixels=original;
+                    else
+                    {
+                        pixels=Fit(original,src.PixelWidth,src.PixelHeight,side,out w,out h);
+                        if(detail && side<=64 && Math.Max(src.PixelWidth,src.PixelHeight)>=2*side)
+                            Detail(pixels,side);
+                    }
+                    stream.Position=offset;
+                    WriteBitmap(wr,pixels,side,png);
+                    int end=(int)stream.Position;
+                    stream.Position=6+16*i;
+                    wr.Write((byte)(side%256));wr.Write((byte)(side%256));wr.Write((ushort)0);
+                    wr.Write((ushort)((side-w)/2+Math.Min(w-1,(int)(x*w+1e-7))));
+                    wr.Write((ushort)((side-h)/2+Math.Min(h-1,(int)(y*h+1e-7))));
+                    wr.Write(end-offset);wr.Write(offset);
+                    offset=end;
                 }
-                wr.Write(mask);
                 return stream.ToArray();
             }
         }
         static void Four(BinaryWriter w,string tag) { w.Write(Encoding.ASCII.GetBytes(tag)); }
-        public static byte[] Write(Clip clip,int size)
+        // Keep the single-size API for tools that specifically request one bitmap.
+        public static byte[] Write(Clip clip,int size) { return WriteCore(clip,size,0); }
+        public static byte[] WriteForWindows(Clip clip,int size,int frameBudget=MaxBytes)
+        {
+            return WriteCore(clip,size,frameBudget);
+        }
+        static byte[] WriteCore(Clip clip,int size,int frameBudget)
         {
             if(size<24 || size>128)throw new ArgumentOutOfRangeException("size");
             Check(clip!=null && clip.Frames!=null && clip.Frames.Length>0 && clip.Frames.Length<=MaxFrames);
@@ -401,13 +486,33 @@ namespace CursorStudio
                 Check(area<=MaxPixels);
             }
             int n=clip.Frames.Length;
-            if(n==1)return EncodeCursor(clip.Frames[0],size,clip.X,clip.Y);
+            bool windows=frameBudget>0;
+            int limit=Math.Min(windows?frameBudget:MaxBytes,(MaxBytes-4096)/n);
+            int[] sizes=windows?WindowsSizes(clip,size,limit):new[]{size};
+            if(n==1)return EncodeCursor(clip.Frames[0],sizes,clip.X,clip.Y,windows,false);
             int[] rates=new int[n];
             for(int i=0;i<n;i++)
             {
                 int ms=clip.Ms!=null && clip.Ms.Length>i && clip.Ms[i]>0?clip.Ms[i]:100;
                 rates[i]=Math.Max(1,(int)((Math.Min(3600000,ms)*60L+500)/1000));
             }
+            // Windows rejects an ANI image offset beyond 64 KiB and may
+            // ignore PNG entries mixed with DIBs. Use one format for the whole
+            // animation. For incompressible frames retry with fewer tiers.
+            while(true)
+            {
+                int last=6+16*sizes.Length;
+                for(int j=0;j<sizes.Length-1;j++)last+=DibLength(sizes[j]);
+                bool png=last>UInt16.MaxValue;
+                var data=WriteAnimation(clip,sizes,rates,windows,png,limit);
+                if(data!=null)return data;
+                Check(sizes.Length>1);
+                Array.Resize(ref sizes,sizes.Length-1);
+            }
+        }
+        static byte[] WriteAnimation(Clip clip,int[] sizes,int[] rates,bool detail,bool png,int limit)
+        {
+            int n=rates.Length;
             using(var stream=new MemoryStream())
             using(var wr=new BinaryWriter(stream))
             {
@@ -418,7 +523,8 @@ namespace CursorStudio
                 Four(wr,"LIST");long at=stream.Position;wr.Write(0);Four(wr,"fram");
                 for(int i=0;i<n;i++)
                 {
-                    var cur=EncodeCursor(clip.Frames[i],size,clip.X,clip.Y);
+                    var cur=EncodeCursor(clip.Frames[i],sizes,clip.X,clip.Y,detail,png);
+                    if(cur==null || cur.Length>limit)return null;
                     Four(wr,"icon");wr.Write(cur.Length);wr.Write(cur);
                     if((cur.Length&1)!=0)wr.Write((byte)0);
                 }

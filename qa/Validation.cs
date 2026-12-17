@@ -19,7 +19,95 @@ namespace CursorStudio {
         using(var file=File.Create("qa/"+name+".png"))enc.Save(file);
     }
     static void Ensure(bool b,string text){if(!b)throw new InvalidOperationException(text);}
+    static void VerifyDpi(string home) {
+        var pixels=new byte[256*256*4];
+        for(int p=0;p<pixels.Length;p+=4) {
+            pixels[p]=(byte)(p/4%256);pixels[p+1]=(byte)(p/1024);
+            pixels[p+3]=(byte)(pixels[p]<8?0:255);
+        }
+        var img=BitmapSource.Create(256,256,96,96,PixelFormats.Bgra32,null,pixels,1024);
+        img.Freeze();
+        var t=new Theme{Name="DPI",Id="dpi",Size=64};
+        t.Items[0]=new Clip{Frames=new[]{img},Ms=new[]{100},X=1/16d,Y=1/8d};
+        t.Items[3]=new Clip{Frames=new[]{img,img},Ms=new[]{100,250},X=.5,Y=.5};
+        var engine=new Engine(Path.Combine(home,"dpi"),true);
+        var files=t.Encode();
+        var raw=files[0];
+        int count=BitConverter.ToUInt16(raw,4);
+        var sizes=new HashSet<int>();
+        for(int j=0;j<count;j++){
+            int p=6+16*j,n=raw[p]==0?256:raw[p];
+            Ensure(sizes.Add(n) && raw[p+1]==raw[p],"duplicate or nonsquare variant");
+            Ensure(BitConverter.ToUInt16(raw,p+4)==n/16 && BitConverter.ToUInt16(raw,p+6)==n/8,"variant hotspot");
+        }
+        Ensure(raw[6]==64 && sizes.IsSupersetOf(new[]{32,48,64,80,96,128,256}),"base size and DPI variants");
+        var copy=new byte[pixels.Length];
+        Codec.Read(raw,".cur").Frames[0].CopyPixels(copy,1024,0);
+        Ensure(pixels.SequenceEqual(copy),"master changed");
+        var path=Path.Combine(home,"dpi.zip");
+        Packs.Export(t,path);
+        var back=Packs.Import(path);
+        Ensure(back.Size==64 && back.Items[0].Frames[0].PixelWidth==256 && back.Items[3].Frames.All(f=>f.PixelWidth==256)
+            && back.Items[3].Ms.SequenceEqual(t.Items[3].Ms),"DPI pack roundtrip");
+        foreach(int n in new[]{32,40,48,64,80,96,128}){
+            t.Size=n;
+            engine.Apply(t.Id,t.Name,n,t.Encode());
+            Ensure(engine.CurrentSize==n,"size independent of master");
+        }
+        engine.Restore();
+        var longClip=new Clip{Frames=Enumerable.Repeat(img,128).ToArray()};
+        var longAni=Codec.WriteForWindows(longClip,128);
+        Ensure(longAni.Length<=32*1024*1024 && Codec.Read(longAni,".ani").Frames.Length==128,"long ANI budget");
+        Console.WriteLine("OK multi-size, hotspots, lossless master, ZIP, animation timings and 128-frame limit");
+    }
+    static void VerifyAdjacentTheme(string home) {
+        // Use a freshly exported mixed theme in a different directory from the app and the library.
+        var dir=Path.Combine(home,"解压目录 with spaces");
+        Directory.CreateDirectory(Path.Combine(dir,"Cursors"));
+        var profile=Path.Combine(home,"buyer");
+        Ensure(Packs.Bundled(dir)==null,"no manifest, no startup import");
+        using(var z=new System.IO.Compression.ZipArchive(File.OpenRead(Path.Combine(home,"milk.zip")))){
+            foreach(var entry in z.Entries)
+                using(var src=entry.Open())
+                using(var dst=File.Create(Path.Combine(dir,entry.FullName)))src.CopyTo(dst);
+        }
+        var original=new Studio(profile,true);
+        original.ApplyNow();
+        var activeBefore=original.engine.CurrentId;
+        original.Close();
+        var marker=Directory.GetFiles(Path.Combine(profile,"Windows"),"theme.txt",SearchOption.AllDirectories).Single();
+        File.WriteAllLines(marker,File.ReadAllLines(marker).Take(3).ToArray());
+        var legacy=new Studio(profile,true);
+        Ensure(legacy.focus.Id==activeBefore && legacy.unsynced.Contains(activeBefore),"legacy needs reapply");
+        legacy.Close();
+        var first=new Studio(profile,true,dir);
+        var t=first.focus;
+        Ensure(t==first.bundled && t==first.all[0] && t.BuiltIn && t.Animated && t.Size==128,"bundled selection");
+        Ensure(first.engine.CurrentId==activeBefore && activeBefore!=t.Id,"launch must not apply");
+        first.Find<Slider>("Sizing").Value=48;
+        first.ApplyNow();
+        Ensure(first.engine.Matches(t.Encode()),"applied bundle");
+        first.Close();
+        var again=new Studio(profile,true,dir);
+        Ensure(again.focus.Id==t.Id && again.focus.Size==48 && !again.unsynced.Contains(t.Id),"bundle restart");
+        Ensure(again.all.Count==first.all.Count && !Directory.Exists(Path.Combine(profile,"Themes")),"no duplicate themes");
+        again.engine.Restore();
+        again.Close();
+        string manifest=Path.Combine(dir,"scheme.json");
+        string body=File.ReadAllText(manifest);
+        File.WriteAllText(manifest,body.Replace("Cursors/","../Cursors/"));
+        bool rejected=false;
+        try{Packs.Bundled(dir);}catch(InvalidDataException){rejected=true;}
+        Ensure(rejected,"no path traversal or guessing missing roles");
+        File.WriteAllText(manifest,"{}");
+        var fallback=new Studio(profile,true,dir);
+        Ensure(fallback.bundled==null && fallback.focus.Id=="maruko","regular app survives unrelated manifest");
+        fallback.Close();
+        Console.WriteLine("OK adjacent theme, preview only, restart, restore, malformed and missing files");
+    }
     internal void Verify(string home){
+        Directory.CreateDirectory(home);
+        VerifyDpi(home);
         Snapshot("main",1100,752);
         Snapshot("high-dpi",1100,752,2);
         const int builtins=7;
@@ -59,6 +147,7 @@ namespace CursorStudio {
             var imported=Packs.Import(path);
             Ensure(imported.Count==t.Count && t.Animated==imported.Animated && t.Size==imported.Size,"Export mismatch");
         }
+        VerifyAdjacentTheme(home);
         engine.Reset();Ensure(engine.HasBackup && engine.CurrentId==null,"reset");
         engine.Restore();Ensure(!engine.HasBackup && engine.CurrentId==null,"restore");
         var one=App.Builtins()[0].Fork("我的小丸子");

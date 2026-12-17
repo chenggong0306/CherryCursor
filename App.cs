@@ -13,7 +13,7 @@ using System.Windows.Media.Imaging;
 [assembly: AssemblyTitle("樱桃光标")]
 [assembly: AssemblyDescription("Windows 光标主题管理器")]
 [assembly: AssemblyProduct("樱桃光标")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.2.0")]
 
 namespace CursorStudio {
  internal static class App {
@@ -38,7 +38,9 @@ namespace CursorStudio {
     }
     internal static List<Theme> Builtins() {
       var ts=new List<Theme>();
-      using(var z=new ZipArchive(Data("Builtins.zip"),ZipArchiveMode.Read)){
+      var resource=Data("Builtins.zip");
+      if(resource==null)return ts; // The single-theme build ships its artwork beside the EXE.
+      using(var z=new ZipArchive(resource,ZipArchiveMode.Read)){
         ts.Add(PngTheme(z,"maruko","樱桃小丸子","","maruko.txt"));
         ts.Add(PngTheme(z,"dog","大笨狗","dog/","points.txt"));
         string[] keys={"milk","bear","miffy","girls","naiwa"}, names={"奶茶鼠 2.0","轻松熊","米菲 Miffy","飞天小女警","奶蛙"};
@@ -58,11 +60,11 @@ namespace CursorStudio {
     [STAThread] static void Main(string[] args) {
        bool fresh;
        using(var mutex=new Mutex(true,@"Local\CherryCursorDeskV1",out fresh)){
-        if(!fresh){MessageBox.Show("樱桃光标已打开，请在原窗口中继续操作。","樱桃光标");return;}
+        if(!fresh){MessageBox.Show("樱桃光标已打开。要打开另一套随包主题，请先关闭原窗口，再双击新文件夹里的樱桃光标。","樱桃光标");return;}
         try {
            var app=Init();
            app.DispatcherUnhandledException+=(s,e)=>{e.Handled=true;MessageBox.Show(e.Exception.Message,"樱桃光标");};
-           var shell=new Studio(Home,false);
+           var shell=new Studio(Home,false,AppDomain.CurrentDomain.BaseDirectory);
            if(args.Length>0 && (File.Exists(args[0])||Directory.Exists(args[0])))
               shell.ContentRendered+=(s,e)=>shell.ImportFile(args[0]);
            app.Run(shell);

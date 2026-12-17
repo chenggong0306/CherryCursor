@@ -33,8 +33,14 @@ namespace CursorStudio {
     public Theme Fork(string name) {
         return new Theme{Name=name,Size=Size,Items=(Clip[])Items.Clone(),Origin="自定义"};
     }
+    public byte[] EncodeSlot(Clip clip) {
+        // Keep exports inside the pack reader's 160 MiB uncompressed limit.
+        // Reserve 16 MiB for stills, RIFF headers and the manifest.
+        int frames=Items.Where(c=>c!=null && c.IsMovie).Sum(c=>c.Frames.Length);
+        return Codec.WriteForWindows(clip,Size,144*1024*1024/Math.Max(1,frames));
+    }
     public byte[][] Encode() {
-        return Items.Select(c=>c==null?null:Codec.Write(c,Size)).ToArray();
+        return Items.Select(c=>c==null?null:EncodeSlot(c)).ToArray();
     }
  }
  internal static class Slots {

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
@@ -310,9 +311,32 @@ namespace CursorStudio
         }
 
         static JavaScriptSerializer Json() { return new JavaScriptSerializer {MaxJsonLength=65536,RecursionLimit=8}; }
-        static Theme FromManifest(Part manifest,List<Part> parts)
+        // Automatic startup reads just the adjacent export, never a recursive import
+        // of the user's working directory or a fallback to loosely matched images.
+        internal static Theme Bundled(string directory)
         {
-            var obj=Json().DeserializeObject(Utf8.GetString(manifest.Read()).TrimStart('\uFEFF')) as Dictionary<string,object>;
+            var manifest=new FileInfo(Path.Combine(directory,"scheme.json"));
+            if(!manifest.Exists) return null;
+            var cursors=new DirectoryInfo(Path.Combine(directory,"Cursors"));
+            if(!cursors.Exists || (manifest.Attributes&FileAttributes.ReparsePoint)!=0 ||
+               (cursors.Attributes&FileAttributes.ReparsePoint)!=0)
+                throw new InvalidDataException("请保留同一目录下的 scheme.json 和 Cursors 文件夹。");
+            var parts=new List<Part>();
+            int left=MaxFiles;
+            foreach(var file in cursors.EnumerateFiles()) {
+                if(--left<0) throw new InvalidDataException("Cursors 目录内的文件过多。");
+                if((file.Attributes&FileAttributes.ReparsePoint)!=0) continue;
+                if(IC.Equals(file.Extension,".cur") || IC.Equals(file.Extension,".ani"))
+                    parts.Add(Local(file,"Cursors/"+file.Name));
+            }
+            var theme=FromManifest(Local(manifest,manifest.Name),parts,true);
+            if(theme==null) throw new InvalidDataException("无法识别随包主题的 scheme.json。");
+            return theme;
+        }
+        static Theme FromManifest(Part manifest,List<Part> parts,bool bundled=false)
+        {
+            var bytes=manifest.Read();
+            var obj=Json().DeserializeObject(Utf8.GetString(bytes).TrimStart('\uFEFF')) as Dictionary<string,object>;
             object val;
             if(obj==null || !obj.TryGetValue("format",out val) || (val as string)!=Format) return null;
             string title=obj.TryGetValue("name",out val)?val as string:null;
@@ -328,7 +352,15 @@ namespace CursorStudio
                 if(matches.Count!=1) throw new InvalidDataException("光标包缺少唯一的「"+Slots.Names[i]+"」文件。");
                 files[i]=matches[0];
             }
-            return Decode(files,title,size,"光标包");
+            var theme=Decode(files,title,size,bundled?"随包主题":"光标包");
+            if(bundled) {
+                // Keep a stable identity when the folder is moved. Studio verifies
+                // the applied cursor bytes too, in case the artwork was updated.
+                using(var hash=SHA256.Create())
+                    theme.Id="pack-"+BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-","");
+                theme.BuiltIn=true; // edit a copy, never change the shipped files
+            }
+            return theme;
         }
 
         static void Write(ZipArchive z,string entry,byte[] data)
@@ -347,7 +379,7 @@ namespace CursorStudio
                     for(int i=0;i<17;i++) {
                         Clip clip=theme.Items[i]; if(clip==null) continue;
                         files[i]="Cursors/"+Slots.Keys[i]+(clip.IsMovie?".ani":".cur");
-                        Write(zip,files[i],Codec.Write(clip,theme.Size));
+                        Write(zip,files[i],theme.EncodeSlot(clip));
                     }
                     var manifest=new {format=Format,name=Label(theme.Name),size=theme.Size,files=files};
                     Write(zip,"scheme.json",Utf8.GetBytes(Json().Serialize(manifest)));

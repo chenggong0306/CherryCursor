@@ -116,7 +116,7 @@ namespace CursorStudio {
         };
         item("切换与试用","选中主题后，先点右下角的「试用指针」。要在 Windows 里使用，选好大小再点「应用主题」。关闭本程序后仍然生效。");
         item("导入与编辑","把一套光标文件夹、ZIP、INF、含 PNG 的 .cape 或单个 CUR、ANI、PNG、GIF 拖入窗口。点击任意图案可替换图片、设置点击位置。内置主题的编辑会另存为副本。");
-        item("动画与大小","「大笨狗」有 17 种静态指针，选文字、悬停链接时会换图。想在停下时也看见动画，可选「奶茶鼠 2.0」或「轻松熊」。缺少的指针使用系统默认。显示缩放会影响大小，部分软件和远程桌面会显示自己的指针。");
+        item("动画与大小","移到文字或链接上，指针会跟随操作换图。带播放标记的图案还会循环播放。拖动底部滑块，再点「应用主题」即可调整大小。部分软件和远程桌面会显示自己的指针。");
         item("保存与恢复","导出得到含 CUR / ANI 的 Windows ZIP 包。应用前会备份原光标，点击「恢复原光标」可切回。使用中的文件保存在 %LOCALAPPDATA%\\CherryCursor，请先恢复再移除。");
         d.Content=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=stack};d.ShowDialog();
     }
@@ -140,8 +140,8 @@ namespace CursorStudio {
             var box=UI.Box(label,j%2==0?"#F5F6FA":"#FFF0F2",10);
             box.Margin=new Thickness(4);box.ToolTip=null;
             if(clip!=null){
-                using(var mem=new MemoryStream(Codec.Write(clip,focus.Size))){
-                    // The file is already encoded at the chosen size. Do not request LR_DEFAULTSIZE.
+                using(var mem=new MemoryStream(focus.EncodeSlot(clip))){
+                    // The chosen size is first, followed by higher DPI variants.
                     var cur=new Cursor(mem,false);resources.Add(cur);box.Cursor=cur;
                 }
             }else{box.Cursor=sys[j];label.Foreground=UI.B(UI.Muted);label.Text+=" · 默认";}

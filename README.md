@@ -6,7 +6,9 @@
 
 [![Windows 构建与测试](https://github.com/chenggong0306/CherryCursor/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/chenggong0306/CherryCursor/actions/workflows/windows.yml)
 
-**1.1 新增 [大笨狗的 17 种工作状态](https://chenggong0306.github.io/CherryCursor/?theme=dog#preview)**。移到文字上，小狗打开电脑。移到链接上，它就举起小旗。新版已内置，仍在使用 1.0 的朋友可以[单独下载大笨狗主题](https://github.com/chenggong0306/CherryCursor/releases/download/v1.1.0/CherryCursor-Dog.zip)，直接把 ZIP 拖进樱桃光标。
+**1.1.2 高清版** 为高分屏和外接显示器改进了指针缩放。比如你选了 48 px，只要原图够大，新版就会从原图直接生成 60 px、72 px 等尺寸的静态指针，供 Windows 在不同缩放比例下选用。动态指针也支持多档尺寸，具体档位取决于原图和动画大小。
+
+**从旧版升级，请重新点一次「应用主题」。** 先退出旧版，把新版解压到新文件夹，打开后选回原主题，保持原来的大小再应用。只打开新版，Windows 还会继续用旧的指针文件。
 
 [![樱桃光标中的大笨狗，点击在线试用 17 种指针](docs/preview.png)](https://chenggong0306.github.io/CherryCursor/?theme=dog#preview)
 
@@ -53,13 +55,17 @@ Windows 有 17 种指针状态。主题没有覆盖的位置会用 Windows 默�
 
 程序使用 C#、WPF 和 .NET Framework 4.8，输出到 `bin\樱桃光标.exe`。默认使用 Windows 目录下 .NET Framework v4.0.30319 的 csc.exe。Builtins.zip、Cherry.ico 和 Logo.png 已准备好，编译时会作为资源嵌入。
 
+### 随主题打包
+
+运行 `.\Build.ps1 -ThemeOnly` 会生成 `bin\theme-only\樱桃光标.exe`，其中不含内置主题。将导出的主题 ZIP 解压，把这个 EXE 放到 `scheme.json` 和 `Cursors` 文件夹旁，再将这三项一起压缩。买家全部解压后双击 EXE 即可预览该主题，点「应用主题」才会更改系统指针。
+
 ## 验证
 
 ```powershell
 .\Build.ps1 -Test
 ```
 
-验证程序使用模拟设置和 qa 下独立目录。它会调用 Windows 自带的光标读取功能，检查主题应用和回退过程、导出回读、编辑后重开、按钮事件以及不同尺寸的布局。测试过程不会将主题应用到系统。
+验证程序使用模拟设置和 qa 下独立目录。它会检查多尺寸指针的点击位置、动画时长、旧版升级提示和随包主题，并调用 Windows 自带的光标读取功能，测试主题应用和回退、导出回读、编辑后重开、按钮事件以及不同尺寸的布局。测试过程不会将主题应用到系统。
 
 ## 读代码的顺序
 
